@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NUMBER 5 IS ALIVE! - Slot Machine</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0a0a12;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  font-family: 'Orbitron', sans-serif;
+  overflow-x: hidden;
+  padding-top: 20px;
+}
+
+.circuit-bg {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 0;
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+.circuit-line {
+  position: absolute;
+  background: #00ff88;
+  animation: circuitPulse 3s ease-in-out infinite;
+}
+
+@keyframes circuitPulse {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.8; }
+}
+
+.jackpot-bar {
+  position: relative;
+  z-index: 1;
+  width: 900px;
+  max-width: 98vw;
+}
+
+.title-area {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.title-area h1 {
+  font-size: clamp(1.4rem, 3.5vw, 2.6rem);
+  color: #ffcc00;
+  text-shadow: 0 0 20px rgba(255, 204, 0, 0.7), 0 0 40px rgba(255, 100, 0, 0.3);
+  letter-spacing: 6px;
+  font-weight: 900;
+}
+
+.title-area .subtitle {
+  font-family: 'Share Tech Mono', monospace;
+  color: #00ff88;
+  font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+  letter-spacing: 4px;
+  margin-top: 6px;
+}
+
+.machine {
+  background: linear-gradient(145deg, #1a1a2e, #16213e);
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow:
+    0 0 40px rgba(0, 255, 136, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(0, 255, 136, 0.15);
+}
+
+.info-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 12px 20px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 12px;
+  border: 1px solid rgba(0, 255, 136, 0.1);
+}
+
+.info-box {
+  text-align: center;
+}
+
+.info-label {
+  font-family: 'Share Tech Mono', monospace;
+  color: #888;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.info-value {
+  font-family: 'Share Tech Mono', monospace;
+  color: #00ff88;
+  font-size: 1.3rem;
+  text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+}
+
+.info-value.coins {
+  color: #ffcc00;
+  text-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+}
+
+.reels-container {
+  position: relative;
+  background: #0d0d1a;
+  border-radius: 16px;
+  padding: 8px;
+  margin-bottom: 20px;
+  box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.8);
+  border: 2px solid rgba(0, 255, 136, 0.1);
+}
+
+.reels-wrapper {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.reel-frame {
+  width: 140px;
+  height: 280px;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 15%, transparent 85%, rgba(0,0,0,0.9) 100%);
+  border-radius: 10px;
+}
+
+.reel-frame::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.6) 0%, transparent 20%, transparent 80%, rgba(0,0,0,0.6) 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.reel-strip {
+  position: absolute;
+  width: 100%;
+  transition: transform 0s;
+}
+
+.symbol-cell {
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.8rem;
+  user-select: none;
+  position: relative;
+}
+
+.payline-indicator {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 72px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.payline-indicator.left { left: -8px; }
+.payline-indicator.right { right: -8px; }
+
+.payline-triangle {
+  width: 0; height: 0;
+  border-top: 12px solid transparent;
+  border-bottom: 12px solid transparent;
+}
+
+.payline-indicator.left .payline-triangle {
+  border-left: 14px solid #ffcc00;
+  filter: drop-shadow(0 0 6px rgba(255, 204, 0, 0.8));
+}
+
+.payline-indicator.right .payline-triangle {
+  border-right: 14px solid #ffcc00;
+  filter: drop-shadow(0 0 6px rgba(255, 204, 0, 0.8));
+}
+
+.hold-indicator {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Share Tech Mono', monospace;
+  color: #ff4444;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  text-shadow: 0 0 10px rgba(255, 68, 68, 0.8);
+}
+
+.hold-indicator.visible {
+  opacity: 1;
+}
+
+.controls-area {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: 'Orbitron', sans-serif;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: all 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 0; height: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: width 0.4s, height 0.4s;
+}
+
+.btn:active::after {
+  width: 300px;
+  height: 300px;
+}
+
+.spin-btn {
+  background: linear-gradient(145deg, #ff6b00, #cc4400);
+  color: white;
+  padding: 18px 50px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(255, 107, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.spin-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(255, 107, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.spin-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.spin-btn:disabled {
+  background: linear-gradient(145deg, #333, #222);
+  box-shadow: none;
+  color: #666;
+  cursor: not-allowed;
+}
+
+.action-btn {
+  padding: 18px 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 14px;
+  min-width: 90px;
+}
+
+.hold-btn {
+  background: linear-gradient(145deg, #2a2a3e, #1a1a2e);
+  color: #888;
+  border: 2px solid rgba(255, 68, 68, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.hold-btn.active {
+  color: #ff4444;
+  border-color: #ff4444;
+  box-shadow: 0 0 20px rgba(255, 68, 68, 0.3), inset 0 0 10px rgba(255, 68, 68, 0.1);
+}
+
+.hold-btn:hover:not(:disabled) {
+  border-color: #ff4444;
+  color: #ff4444;
+}
+
+.nudge-btn {
+  background: linear-gradient(145deg, #2a2a3e, #1a1a2e);
+  color: #888;
+  border: 2px solid rgba(0, 170, 255, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.nudge-btn.active {
+  color: #00aaff;
+  border-color: #00aaff;
+  box-shadow: 0 0 20px rgba(0, 170, 255, 0.3), inset 0 0 10px rgba(0, 170, 255, 0.1);
+}
+
+.nudge-btn:hover:not(:disabled) {
+  border-color: #00aaff;
+  color: #00aaff;
+}
+
+.maxbet-btn {
+  background: linear-gradient(145deg, #2a2a3e, #1a1a2e);
+  color: #888;
+  border: 2px solid rgba(255, 204, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.maxbet-btn:hover:not(:disabled) {
+  border-color: #ffcc00;
+  color: #ffcc00;
+}
+
+.action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.status-bar {
+  text-align: center;
+  margin-top: 16px;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-text {
+  font-family: 'Share Tech Mono', monospace;
+  color: #ffcc00;
+  font-size: 1rem;
+  letter-spacing: 2px;
+  text-shadow: 0 0 15px rgba(255, 204, 0, 0.5);
+}
+
+.status-text.win {
+  color: #00ff88;
+  font-size: 1.3rem;
+  animation: winPulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes winPulse {
+  from { text-shadow: 0 0 15px rgba(0, 255, 136, 0.5); }
+  to { text-shadow: 0 0 30px rgba(0, 255, 136, 0.9), 0 0 60px rgba(0, 255, 136, 0.4); }
+}
+
+.status-text.jackpot {
+  color: #ffcc00;
+  font-size: 1.6rem;
+  animation: jackpotPulse 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes jackpotPulse {
+  from { transform: scale(1); text-shadow: 0 0 20px rgba(255, 204, 0, 0.7); }
+  to { transform: scale(1.1); text-shadow: 0 0 40px rgba(255, 204, 0, 1), 0 0 80px rgba(255, 100, 0, 0.6); }
+}
+
+.status-text.hold-msg {
+  color: #ff4444;
+  animation: holdBlink 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes holdBlink {
+  from { opacity: 1; }
+  to { opacity: 0.5; }
+}
+
+.status-text.nudge-msg {
+  color: #00aaff;
+  animation: nudgePulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes nudgePulse {
+  from { text-shadow: 0 0 10px rgba(0, 170, 255, 0.3); }
+  to { text-shadow: 0 0 25px rgba(0, 170, 255, 0.8); }
+}
+
+.win-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 100;
+  pointer-events: none;
+  display: none;
+}
+
+.win-overlay.active {
+  display: block;
+}
+
+.particle {
+  position: absolute;
+  font-size: 1.5rem;
+  animation: particleFall linear forwards;
+  opacity: 0;
+}
+
+@keyframes particleFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+.win-flash {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 99;
+  pointer-events: none;
+  display: none;
+}
+
+.win-flash.active {
+  display: block;
+  animation: flashBg 0.15s ease-out forwards;
+}
+
+@keyframes flashBg {
+  from { background: rgba(255, 204, 0, 0.3); }
+  to { background: transparent; }
+}
+
+.paytable-toggle {
+  text-align: center;
+  margin-top: 16px;
+}
+
+.paytable-btn {
+  font-family: 'Share Tech Mono', monospace;
+  background: none;
+  border: 1px solid rgba(0, 255, 136, 0.2);
+  color: #00ff88;
+  padding: 8px 24px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  border-radius: 8px;
+  transition: all 0.3s;
+}
+
+.paytable-btn:hover {
+  background: rgba(0, 255, 136, 0.1);
+  box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+}
+
+.paytable-modal {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 200;
+  justify-content: center;
+  align-items: center;
+}
+
+.paytable-modal.active {
+  display: flex;
+}
+
+.paytable-backdrop {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.paytable-content {
+  position: relative;
+  background: linear-gradient(145deg, #1a1a2e, #16213e);
+  border-radius: 16px;
+  padding: 30px;
+  max-width: 500px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  border: 1px solid rgba(0, 255, 136, 0.2);
+  box-shadow: 0 0 40px rgba(0, 255, 136, 0.15);
+}
+
+.paytable-content h2 {
+  color: #ffcc00;
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 1.2rem;
+  letter-spacing: 4px;
+}
+
+.pay-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.pay-symbols {
+  font-size: 1.3rem;
+}
+
+.pay-mult {
+  font-family: 'Share Tech Mono', monospace;
+  color: #00ff88;
+  font-size: 0.9rem;
+}
+
+.pay-close {
+  display: block;
+  margin: 20px auto 0;
+  font-family: 'Orbitron', sans-serif;
+  background: linear-gradient(145deg, #ff6b00, #cc4400);
+  color: white;
+  border: none;
+  padding: 12px 30px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  border-radius: 10px;
+}
+
+@media (max-width: 768px) {
+  .machine { padding: 15px; }
+  .reel-frame { width: 90px; height: 210px; }
+  .symbol-cell { font-size: 2rem; height: 52.5px; }
+  .controls-area { gap: 6px; }
+  .spin-btn { padding: 14px 30px; font-size: 1rem; }
+  .action-btn { padding: 14px 12px; font-size: 0.65rem; min-width: 70px; }
+}
+</style>
+</head>
+<body>
+
+<div class="circuit-bg" id="circuitBg"></div>
+
+<div class="jackpot-bar">
+  <div class="title-area">
+    <h1>⚡ NUMBER 5 IS ALIVE! ⚡</h1>
+    <div class="subtitle">SYNTHETIC NEURAL NETWORKS — SLOTS OF DESTINY</div>
+  </div>
+
+  <div class="machine">
+    <div class="info-panel">
+      <div class="info-box">
+        <div class="info-label">CREDITS</div>
+        <div class="info-value coins" id="creditsDisplay">1000</div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">BET</div>
+        <div class="info-value" id="betDisplay">5</div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">WIN</div>
+        <div class="info-value" id="winDisplay">0</div>
+      </div>
+    </div>
+
+    <div class="reels-container">
+      <div class="payline-indicator left"><div class="payline-triangle"></div></div>
+      <div class="payline-indicator right"><div class="payline-triangle"></div></div>
+      <div class="reels-wrapper" id="reelsWrapper"></div>
+    </div>
+
+    <div class="controls-area">
+      <button class="btn spin-btn" id="spinBtn" onclick="doSpin()">▶ SPIN</button>
+      <button class="btn action-btn hold-btn" id="holdBtn" onclick="toggleHold()" disabled>HOLD [H]</button>
+      <button class="btn action-btn nudge-btn" id="nudgeBtn" onclick="toggleNudge()" disabled>NUDGE [N]</button>
+      <button class="btn action-btn maxbet-btn" id="maxBetBtn" onclick="setMaxBet()">MAX BET</button>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-text" id="statusText">PRESS SPIN TO PLAY — NUMBER 5 IS READY!</div>
+    </div>
+
+    <div class="paytable-toggle">
+      <button class="paytable-btn" onclick="togglePaytable()">📋 PAYTABLE</button>
+    </div>
+  </div>
+</div>
+
+<div class="win-overlay" id="winOverlay"></div>
+<div class="win-flash" id="winFlash"></div>
+
+<div class="paytable-modal" id="paytableModal">
+  <div class="paytable-backdrop" onclick="togglePaytable()"></div>
+  <div class="paytable-content">
+    <h2>⚡ PAYTABLE ⚡</h2>
+    <div class="pay-row"><span class="pay-symbols">🤖🤖🤖🤖🤖</span><span class="pay-mult">x50 JACKPOT!</span></div>
+    <div class="pay-row"><span class="pay-symbols">⚡⚡⚡⚡⚡</span><span class="pay-mult">x25 MEGA!</span></div>
+    <div class="pay-row"><span class="pay-symbols">🧠🧠🧠🧠🧠</span><span class="pay-mult">x15 SUPER!</span></div>
+    <div class="pay-row"><span class="pay-symbols">💾💾💾💾💾</span><span class="pay-mult">x10 BIG WIN!</span></div>
+    <div class="pay-row"><span class="pay-symbols">🔋🔋🔋🔋🔋</span><span class="pay-mult">x8 POWER!</span></div>
+    <div class="pay-row"><span class="pay-symbols">📟📟📟📟📟</span><span class="pay-mult">x5 COMMS!</span></div>
+    <div class="pay-row"><span class="pay-symbols">🤖🤖🤖🤖</span><span class="pay-mult">x3</span></div>
+    <div class="pay-row"><span class="pay-symbols">⚡⚡⚡⚡</span><span class="pay-mult">x2</span></div>
+    <div class="pay-row"><span class="pay-symbols">🧠🧠🧠</span><span class="pay-mult">x1.5</span></div>
+    <div class="pay-row" style="margin-top:10px; border:none;"><span class="pay-symbols" style="font-size:0.8rem; color:#888;">3+ matching symbols on center payline = WIN</span></div>
+    <button class="pay-close" onclick="togglePaytable()">CLOSE</button>
+  </div>
+</div>
+
+<script>
+// ==================== CONFIGURATION ====================
+const SYMBOLS = ['🤖','⚡','🧠','💾','🔋','📟'];
+const SYMBOL_HEIGHT = 70;
+const REEL_COUNT = 5;
+const VISIBLE_SYMBOLS = 4;
+const STRIP_LENGTH = 60;
+
+// Weighted: higher index = more common
+const WEIGHTS = [1, 2, 3, 4, 5, 8]; // 🤖 rarest, 📟 most common
+
+const PAYOUTS = {
+  '🤖': { 5: 50, 4: 10 },
+  '⚡': { 5: 25, 4: 5 },
+  '🧠': { 5: 15, 4: 3 },
+  '💾': { 5: 10, 4: 2 },
+  '🔋': { 5: 8, 4: 1.5 },
+  '📟': { 5: 5, 4: 1 }
+};
+
+// ==================== STATE ====================
+let credits = 1000;
+let bet = 5;
+let winAmount = 0;
+let isSpinning = false;
+let canHold = false;
+let holdMode = false;
+let nudgeMode = false;
+let heldReels = [false, false, false, false, false];
+
+// Per-reel state
+const reels = []; // { strip: [], offset: number }
+
+// ==================== INIT ====================
+function init() {
+  createCircuitBg();
+  buildReelsDOM();
+  resetReels();
+}
+
+function createCircuitBg() {
+  const bg = document.getElementById('circuitBg');
+  for (let i = 0; i < 30; i++) {
+    const line = document.createElement('div');
+    line.className = 'circuit-line';
+    if (Math.random() > 0.5) {
+      line.style.width = Math.random() * 200 + 50 + 'px';
+      line.style.height = '1px';
+      line.style.left = Math.random() * 100 + '%';
+      line.style.top = Math.random() * 100 + '%';
+    } else {
+      line.style.width = '1px';
+      line.style.height = Math.random() * 200 + 50 + 'px';
+      line.style.left = Math.random() * 100 + '%';
+      line.style.top = Math.random() * 100 + '%';
+    }
+    line.style.animationDelay = (Math.random() * 3) + 's';
+    bg.appendChild(line);
+  }
+}
+
+function buildReelsDOM() {
+  const wrapper = document.getElementById('reelsWrapper');
+  wrapper.innerHTML = '';
+  for (let r = 0; r < REEL_COUNT; r++) {
+    const frame = document.createElement('div');
+    frame.className = 'reel-frame';
+    frame.id = `reelFrame${r}`;
+
+    const strip = document.createElement('div');
+    strip.className = 'reel-strip';
+    strip.id = `reelStrip${r}`;
+
+    // Create cells for the strip
+    for (let i = 0; i < STRIP_LENGTH; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'symbol-cell';
+      cell.textContent = SYMBOLS[weightedRandom()];
+      frame.appendChild(cell);
+    }
+
+    frame.appendChild(strip);
+    wrapper.appendChild(frame);
+
+    reels.push({ strip: [], offset: 0 });
+  }
+}
+
+function weightedRandom() {
+  const totalWeight = WEIGHTS.reduce((a, b) => a + b, 0);
+  let r = Math.random() * totalWeight;
+  for (let i = 0; i < WEIGHTS.length; i++) {
+    r -= WEIGHTS[i];
+    if (r <= 0) return i;
+  }
+  return SYMBOLS.length - 1;
+}
+
+function resetReels() {
+  // Generate fresh strips for all reels
+  for (let r = 0; r < REEL_COUNT; r++) {
+    const strip = [];
+    for (let i = 0; i < STRIP_LENGTH; i++) {
+      strip.push(SYMBOLS[weightedRandom()]);
+    }
+    reels[r].strip = strip;
+    reels[r].offset = 0;
+
+    // Render initial state
+    renderReel(r);
+  }
+}
+
+function renderReel(index) {
+  const reel = reels[index];
+  const frame = document.getElementById(`reelFrame${index}`);
+  const cells = frame.querySelectorAll('.symbol-cell');
+
+  for (let i = 0; i < cells.length; i++) {
+    // Wrap around the strip
+    const symIndex = ((i + reel.offset) % STRIP_LENGTH + STRIP_LENGTH) % STRIP_LENGTH;
+    cells[i].textContent = reel.strip[symIndex];
+  }
+
+  frame.style.transform = `translateY(-${reel.offset * SYMBOL_HEIGHT}px)`;
+}
+
+// ==================== SPIN ====================
+function doSpin() {
+  if (isSpinning) return;
+  if (credits < bet) {
+    setStatus('NOT ENOUGH CREDITS!', '');
+    return;
+  }
+
+  // Reset hold state for new spin
+  heldReels = [false, false, false, false, false];
+  updateHoldIndicators();
+
+  credits -= bet;
+  winAmount = 0;
+  updateDisplay();
+  setStatus('NUMBER 5 IS ALIVE! 🤖', '');
+
+  isSpinning = true;
+  canHold = false;
+  nudgeMode = false;
+  updateButtons();
+
+  // Generate new strips for non-held reels, keep held reel strips
+  const spinPromises = [];
+  for (let r = 0; r < REEL_COUNT; r++) {
+    if (!heldReels[r]) {
+      // New random strip
+      const newStrip = [];
+      for (let i = 0; i < STRIP_LENGTH; i++) {
+        newStrip.push(SYMBOLS[weightedRandom()]);
+      }
+      reels[r].strip = newStrip;
+      reels[r].offset = 0;
+
+      // Re-render cells with new strip at offset 0
+      renderReel(r);
+
+      spinPromises.push(animateReel(r, r * 300 + 600));
+    } else {
+      // Held reel — just re-render it (it stays in place)
+      renderReel(r);
+    }
+  }
+
+  Promise.all(spinPromises).then(() => {
+    isSpinning = false;
+    canHold = true;
+    updateButtons();
+    setStatus('PRESS HOLD ON REELS TO KEEP, THEN SPIN AGAIN!', 'hold-msg');
+    evaluateWin();
+  });
+}
+
+function animateReel(index, duration) {
+  return new Promise(resolve => {
+    const frame = document.getElementById(`reelFrame${index}`);
+    const reel = reels[index];
+
+    // Start from offset 0, animate to a large offset (many rotations)
+    const targetOffset = STRIP_LENGTH - VISIBLE_SYMBOLS; // land at bottom of strip
+    const startTime = performance.now();
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function animate(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easedProgress = easeOutCubic(progress);
+
+      reel.offset = easedProgress * targetOffset;
+      renderReel(index);
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        // Snap to exact position
+        reel.offset = targetOffset;
+        renderReel(index);
+        resolve();
+      }
+    }
+
+    requestAnimationFrame(animate);
+  });
+}
+
+// ==================== HOLD ====================
+function toggleHold() {
+  if (!canHold || isSpinning) return;
+
+  holdMode = !holdMode;
+  const btn = document.getElementById('holdBtn');
+
+  if (holdMode) {
+    // Hold all reels that aren't already held
+    for (let r = 0; r < REEL_COUNT; r++) {
+      if (!heldReels[r]) {
+        heldReels[r] = true;
+      }
+    }
+    btn.classList.add('active');
+    setStatus('REELS HELD — PRESS SPIN TO RE-SPIN UNHELD', 'hold-msg');
+  } else {
+    // Release all holds
+    for (let r = 0; r < REEL_COUNT; r++) {
+      heldReels[r] = false;
+    }
+    btn.classList.remove('active');
+    setStatus('PRESS SPIN TO PLAY', '');
+  }
+
+  updateHoldIndicators();
+}
+
+function updateHoldIndicators() {
+  for (let r = 0; r < REEL_COUNT; r++) {
+    const frame = document.getElementById(`reelFrame${r}`);
+    let indicator = frame.querySelector('.hold-indicator');
+    if (!indicator) {
+      indicator = document.createElement('div');
+      indicator.className = 'hold-indicator';
+      indicator.textContent = '🔒 HELD';
+      frame.appendChild(indicator);
+    }
+    if (heldReels[r]) {
+      indicator.classList.add('visible');
+    } else {
+      indicator.classList.remove('visible');
+    }
+  }
+}
+
+// ==================== NUDGE ====================
+function toggleNudge() {
+  if (!canHold || isSpinning) return;
+
+  nudgeMode = !nudgeMode;
+  const btn = document.getElementById('nudgeBtn');
+
+  if (nudgeMode) {
+    btn.classList.add('active');
+    setStatus('NUDGE MODE — CLICK SPIN TO SHIFT REELS UP/DOWN', 'nudge-msg');
+  } else {
+    btn.classList.remove('active');
+    setStatus('PRESS SPIN TO PLAY', '');
+  }
+}
+
+function doNudge() {
+  if (!isSpinning && canHold) return; // only during spin animation or after
+
+  // Nudge all non-held reels by shifting the strip
+  for (let r = 0; r < REEL_COUNT; r++) {
+    if (!heldReels[r]) {
+      const reel = reels[r];
+      // Shift symbols: remove first, add new random at end
+      reel.strip.shift();
+      reel.strip.push(SYMBOLS[weightedRandom()]);
+      // Offset stays the same, so we see different symbols
+      renderReel(r);
+    }
+  }
+
+  evaluateWin();
+}
+
+// ==================== EVALUATE WIN ====================
+function evaluateWin() {
+  // Get center payline symbols (row index 1 = second row from top)
+  const centerRow = 1;
+  const results = [];
+
+  for (let r = 0; r < REEL_COUNT; r++) {
+    const reel = reels[r];
+    const symIndex = ((centerRow + reel.offset) % STRIP_LENGTH + STRIP_LENGTH) % STRIP_LENGTH;
+    results.push(reel.strip[symIndex]);
+  }
+
+  // Count consecutive matches from left on center line
+  let matchCount = 1;
+  if (results[0] !== undefined) {
+    for (let i = 1; i < REEL_COUNT; i++) {
+      if (results[i] === results[0]) {
+        matchCount++;
+      } else {
+        break;
+      }
+    }
+  }
+
+  const symbol = results[0];
+  const payoutTable = PAYOUTS[symbol];
+
+  let multiplier = 0;
+  if (payoutTable) {
+    if (matchCount >= 5 && payoutTable[5]) multiplier = payoutTable[5];
+    else if (matchCount === 4 && payoutTable[4]) multiplier = payoutTable[4];
+  }
+
+  winAmount = Math.floor(bet * multiplier);
+
+  if (winAmount > 0) {
+    credits += winAmount;
+    updateDisplay();
+
+    if (multiplier >= 25) {
+      setStatus(`JACKPOT! ${matchCount}x ${symbol} — WIN x${multiplier}!`, 'jackpot');
+      triggerJackpotEffect();
+    } else if (multiplier >= 8) {
+      setStatus(`BIG WIN! ${matchCount}x ${symbol} — WIN x${multiplier}!`, 'win');
+      triggerWinEffect();
+    } else {
+      setStatus(`${matchCount}x ${symbol} — WIN x${multiplier}!`, 'win');
+      triggerSmallWinEffect();
+    }
+
+    // After win, allow hold/nudge again
+    canHold = true;
+    updateButtons();
+  } else {
+    setStatus('NO MATCH — TRY AGAIN!', '');
+    credits += bet; // refund on no win (optional)
+    updateDisplay();
+    canHold = false;
+    nudgeMode = false;
+    holdMode = false;
+    heldReels = [false, false, false, false, false];
+    updateButtons();
+    updateHoldIndicators();
+  }
+}
+
+// ==================== EFFECTS ====================
+function triggerJackpotEffect() {
+  const overlay = document.getElementById('winOverlay');
+  overlay.innerHTML = '';
+  overlay.classList.add('active');
+
+  const emojis = ['🤖','⚡','🧠','💾','🔋','📟','⭐','🎉','✨'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      p.style.left = Math.random() * 100 + '%';
+      p.style.animationDuration = (2 + Math.random() * 3) + 's';
+      overlay.appendChild(p);
+    }, i * 50);
+  }
+
+  setTimeout(() => { overlay.classList.remove('active'); overlay.innerHTML = ''; }, 4000);
+}
+
+function triggerWinEffect() {
+  const flash = document.getElementById('winFlash');
+  flash.classList.add('active');
+  setTimeout(() => flash.classList.remove('active'), 200);
+}
+
+function triggerSmallWinEffect() {
+  const flash = document.getElementById('winFlash');
+  flash.style.animationDuration = '0.1s';
+  flash.classList.add('active');
+  setTimeout(() => {
+    flash.classList.remove('active');
+    flash.style.animationDuration = '';
+  }, 200);
+}
+
+// ==================== UI UPDATES ====================
+function updateDisplay() {
+  document.getElementById('creditsDisplay').textContent = credits;
+  document.getElementById('betDisplay').textContent = bet;
+  document.getElementById('winDisplay').textContent = winAmount;
+}
+
+function setStatus(text, cls) {
+  const el = document.getElementById('statusText');
+  el.textContent = text;
+  el.className = 'status-text';
+  if (cls) el.classList.add(cls);
+}
+
+function updateButtons() {
+  const spinBtn = document.getElementById('spinBtn');
+  const holdBtn = document.getElementById('holdBtn');
+  const nudgeBtn = document.getElementById('nudgeBtn');
+
+  spinBtn.disabled = isSpinning;
+  holdBtn.disabled = !canHold || isSpinning;
+  nudgeBtn.disabled = !canHold || isSpinning;
+}
+
+function setMaxBet() {
+  if (isSpinning) return;
+  bet = Math.min(25, credits);
+  if (bet < 1) bet = 1;
+  updateDisplay();
+}
+
+// ==================== PAYTABLE ====================
+function togglePaytable() {
+  const modal = document.getElementById('paytableModal');
+  modal.classList.toggle('active');
+}
+
+// ==================== KEYBOARD ====================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') {
+    toggleHold();
+  } else if (e.key === 'n' || e.key === 'N') {
+    toggleNudge();
+  } else if (e.key === ' ') {
+    e.preventDefault();
+    doSpin();
+  } else if (e.key === 'Escape') {
+    const modal = document.getElementById('paytableModal');
+    if (modal.classList.contains('active')) togglePaytable();
+  }
+});
+
+// ==================== START ====================
+init();
+</script>
+</body>
+</html>
